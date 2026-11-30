@@ -1,5 +1,5 @@
 schema_version: 1
-updated: '2026-11-23T20:40:00Z'
+updated: "2026-11-30T22:00:00Z"
 notes: Independent per-component releases. Pin development-branch commit SHAs (devel,
   or main). Stable semver tags such as awx 24.6.x and ansible-ui v2.4.x lag those
   branches by years — do not pin them. public_image_digest is the registry digest
@@ -10,31 +10,31 @@ registry:
   prefix: ghcr.io/flippyboy/awx
 published:
   platform-ui:
-    version: 2026.11.23
+    version: 2026.11.30
   jewel-with-ui:
-    version: 2026.11.23
-    platform_ui_version: 2026.11.23
+    version: 2026.11.30
+    platform_ui_version: 2026.11.30
 components:
   awx:
     repository: https://github.com/ansible/awx.git
     ref: devel
-    commit: f323b9ae61e5ae4237355bd4b584d52ac55cfdd6
+    commit: 0717600bb067dc817cacaad4e5add83199528764
     build: false
     public_image: ghcr.io/ansible/awx:devel
-    public_image_digest: sha256:2f81c5e63dd291e92166ce831efc0ead567dd042313343dac70e646abe47dbc6
+    public_image_digest: "sha256:9bea64ba30c65b574a0298b7fbc08d70b36ab341023a0b1615ebd4f7d0f0fd81"
     image_name: awx
   jewel:
     repository: https://github.com/ansible/jewel.git
     ref: devel
-    commit: 0438448e3787ca26ae31a16ebd527f1b2ef152e8
+    commit: eec6b8a9e89ca29e888e2d4990a9d6f079be295d
     build: true
     public_image: ghcr.io/ansible/jewel:latest
-    public_image_digest: sha256:e4edb0dd45e1131515691be2db694cdf91c470cde48d0c3ca2b5d496da13b0d2
+    public_image_digest: "sha256:add2bddb44e2f84d456304a29af4fe0c405676b977ce271040f89895f4f9643d"
     image_name: jewel
   ansible-ui:
     repository: https://github.com/ansible/ansible-ui.git
     ref: devel
-    commit: ba68849e33371727efc6099231c0644248f0efc1
+    commit: 66f240e63eaf21a3bc63d5d26dc81b38ceb1ec3e
     build: true
     image_name: platform-ui
     workspace: platform
