@@ -1,5 +1,5 @@
 schema_version: 1
-updated: "2026-11-30T21:43:08Z"
+updated: "2026-11-30T22:00:00Z"
 notes: Independent per-component releases. Pin development-branch commit SHAs (devel,
   or main). Stable semver tags such as awx 24.6.x and ansible-ui v2.4.x lag those
   branches by years — do not pin them. public_image_digest is the registry digest
@@ -10,10 +10,10 @@ registry:
   prefix: ghcr.io/flippyboy/awx
 published:
   platform-ui:
-    version: 2026.11.23
+    version: 2026.11.30
   jewel-with-ui:
-    version: 2026.11.23
-    platform_ui_version: 2026.11.23
+    version: 2026.11.30
+    platform_ui_version: 2026.11.30
 components:
   awx:
     repository: https://github.com/ansible/awx.git
