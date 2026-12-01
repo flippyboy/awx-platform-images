@@ -8,7 +8,7 @@
 # schema_version: 1
 
 schema_version: 1
-updated: "2026-11-30T22:00:00Z"
+updated: "2026-12-01T20:45:59Z"
 notes: >-
   Independent per-component releases. Pin development-branch commit SHAs
   (devel, or main). Stable semver tags such as awx 24.6.x and ansible-ui
@@ -31,11 +31,11 @@ registry:
 # controller line is awx.version when set, otherwise that same version.
 published:
   platform-ui:
-    version: "2026.11.30"
+    version: "2026.12.01"
   jewel-with-ui:
-    version: "2026.11.30"
+    version: "2026.12.01"
     # platform-ui image version baked into the last jewel-with-ui release
-    platform_ui_version: "2026.11.30"
+    platform_ui_version: "2026.12.01"
   # awx:
   #   version: "2026.10.21"   # only when components.awx.build is true
 
@@ -45,11 +45,11 @@ components:
     repository: https://github.com/ansible/awx.git
     ref: devel
     # Prefer setting commit for reproducible releases:
-    commit: 0717600bb067dc817cacaad4e5add83199528764
+    commit: b082892ec0c4c215f05d75fb29e1f86426f116f0
     # Build policy: use public image instead of rebuilding
     build: false
     public_image: ghcr.io/ansible/awx:devel
-    public_image_digest: "sha256:9bea64ba30c65b574a0298b7fbc08d70b36ab341023a0b1615ebd4f7d0f0fd81"
+    public_image_digest: "sha256:16400094a8ae2f3293959df876cf3034d969bef0bfd18e4d30b9678f36eb5ea6"
     # If build: true, use docker/awx or upstream Dockerfile
     image_name: awx
 
@@ -66,7 +66,7 @@ components:
   ansible-ui:
     repository: https://github.com/ansible/ansible-ui.git
     ref: devel
-    commit: 66f240e63eaf21a3bc63d5d26dc81b38ceb1ec3e
+    commit: 7bc3665345d3ac0cba0bcfb9d1113347c8c0a6e8
     build: true
     image_name: platform-ui
     # monorepo workspace for Platform UI

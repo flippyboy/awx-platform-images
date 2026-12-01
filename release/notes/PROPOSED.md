@@ -16,11 +16,11 @@ Generated from pin delta (`pins.prev.yaml` → `pins.proposed.yaml`).
 
 | Upstream | Previous | Proposed | Link |
 |----------|----------|----------|------|
-| awx | `f323b9ae61e5 via devel` | `0717600bb067 via devel` | [compare](https://github.com/ansible/awx/compare/f323b9ae61e5ae4237355bd4b584d52ac55cfdd6...0717600bb067dc817cacaad4e5add83199528764) |
-| jewel | `0438448e3787 via devel` | `eec6b8a9e89c via devel` | [compare](https://github.com/ansible/jewel/compare/0438448e3787ca26ae31a16ebd527f1b2ef152e8...eec6b8a9e89ca29e888e2d4990a9d6f079be295d) |
-| ansible-ui | `ba68849e3337 via devel` | `66f240e63eaf via devel` | [compare](https://github.com/ansible/ansible-ui/compare/ba68849e33371727efc6099231c0644248f0efc1...66f240e63eaf21a3bc63d5d26dc81b38ceb1ec3e) |
+| awx | `0717600bb067 via devel` | `b082892ec0c4 via devel` | [compare](https://github.com/ansible/awx/compare/0717600bb067dc817cacaad4e5add83199528764...b082892ec0c4c215f05d75fb29e1f86426f116f0) |
+| jewel | `eec6b8a9e89c via devel` | `eec6b8a9e89c via devel` | (unchanged) |
+| ansible-ui | `66f240e63eaf via devel` | `7bc3665345d3 via devel` | [compare](https://github.com/ansible/ansible-ui/compare/66f240e63eaf21a3bc63d5d26dc81b38ceb1ec3e...7bc3665345d3ac0cba0bcfb9d1113347c8c0a6e8) |
 
-**3** upstream pin(s) changed.
+**2** upstream pin(s) changed.
 
 ## Upstream commits
 
@@ -29,31 +29,23 @@ Subjects are the upstream commit messages.
 
 ### `awx` (`devel`)
 
-`f323b9ae61e5` → `0717600bb067` — 4 commits. [compare](https://github.com/ansible/awx/compare/f323b9ae61e5ae4237355bd4b584d52ac55cfdd6...0717600bb067dc817cacaad4e5add83199528764)
+`0717600bb067` → `b082892ec0c4` — 1 commits. [compare](https://github.com/ansible/awx/compare/0717600bb067dc817cacaad4e5add83199528764...b082892ec0c4c215f05d75fb29e1f86426f116f0)
 
-- [`6a862c2bcc85`](https://github.com/ansible/awx/commit/6a862c2bcc85b99900ea30351e51a4f6fa3213a8) 2026-11-24 AAP-89602 Cross-controller job adoption (#16799)
-- [`7088468f6154`](https://github.com/ansible/awx/commit/7088468f6154ba6c78b0ee6522572367522b678a) 2026-11-24 [AAP-86434] Add API contract CI workflows (#16806)
-- [`210ac1de757e`](https://github.com/ansible/awx/commit/210ac1de757ec7ffe9909d25ec51a6d6b034dcfd) 2026-11-25 fix: avoid duplicate metric lines (#16801)
-- [`0717600bb067`](https://github.com/ansible/awx/commit/0717600bb067dc817cacaad4e5add83199528764) 2026-11-25 fix: sensitive change detection needs to treat empty strings and None… (#16815)
+- [`b082892ec0c4`](https://github.com/ansible/awx/commit/b082892ec0c4c215f05d75fb29e1f86426f116f0) 2026-12-01 fix: add galaxy_service_account to expected default credential types (#16831)
 
 ### `jewel` (`devel`)
 
-`0438448e3787` → `eec6b8a9e89c` — 1 commits. [compare](https://github.com/ansible/jewel/compare/0438448e3787ca26ae31a16ebd527f1b2ef152e8...eec6b8a9e89ca29e888e2d4990a9d6f079be295d)
-
-- [`eec6b8a9e89c`](https://github.com/ansible/jewel/commit/eec6b8a9e89ca29e888e2d4990a9d6f079be295d) 2026-11-25 AAP-98732: Add MS SQL Server support for AAP Gateway (#354)
+Unchanged at `eec6b8a9e89c`.
 
 ### `ansible-ui` (`devel`)
 
-`ba68849e3337` → `66f240e63eaf` — 8 commits. [compare](https://github.com/ansible/ansible-ui/compare/ba68849e33371727efc6099231c0644248f0efc1...66f240e63eaf21a3bc63d5d26dc81b38ceb1ec3e)
+`66f240e63eaf` → `7bc3665345d3` — 5 commits. [compare](https://github.com/ansible/ansible-ui/compare/66f240e63eaf21a3bc63d5d26dc81b38ceb1ec3e...7bc3665345d3ac0cba0bcfb9d1113347c8c0a6e8)
 
-- [`028247b0134d`](https://github.com/ansible/ansible-ui/commit/028247b0134df8f363fa50515f168ffb1f9c15b5) 2026-11-25 Update node-forge to 1.4.1 for CVE-2026-118779 (#3910)
-- [`c968363ce1bc`](https://github.com/ansible/ansible-ui/commit/c968363ce1bc9e401576d5c12c62b61e237318fd) 2026-11-25 fix: show credential on ad hoc job details (AAP-95407) (#3699)
-- [`f520d78adcff`](https://github.com/ansible/ansible-ui/commit/f520d78adcffb6ff1e62f29551e3e99839655537) 2026-11-25 test(platform): drop i18n suppression from org team columns test (#3868)
-- [`7b069ca0acd7`](https://github.com/ansible/ansible-ui/commit/7b069ca0acd72a0ca483044bd3f569c163bc3e4d) 2026-11-25 fix: use exact name filter for Hub task management (AAP-99022) (#3874)
-- [`2f8b48a4bfcd`](https://github.com/ansible/ansible-ui/commit/2f8b48a4bfcdb03406da9546cf9a232d6bcf95ed) 2026-11-25 fix(awx): show host checkboxes for constructed inventories (AAP-93628) (#3911)
-- [`434f6718dd25`](https://github.com/ansible/ansible-ui/commit/434f6718dd25717f571da9a5d0ce79a731502a7e) 2026-11-25 chore(deps-dev): update node-forge in Hub Insights (#3900)
-- [`5baa0ae3810d`](https://github.com/ansible/ansible-ui/commit/5baa0ae3810db5b73992b79003e790b235722f65) 2026-11-26 test(awx): add Playwright smoke tests for automation dashboard leaderboards (AAP-91527) (#3887)
-- [`66f240e63eaf`](https://github.com/ansible/ansible-ui/commit/66f240e63eaf21a3bc63d5d26dc81b38ceb1ec3e) 2026-11-26 AAP-103514 XLAB Use a generic success message when applying template defaults (#3951)
+- [`5ecb0fe1abaf`](https://github.com/ansible/ansible-ui/commit/5ecb0fe1abaf77e5b2c76c749d6f42e6d0f11a30) 2026-11-30 AAP-102995 Add minHeight prop to DataEditor and PageFormDataEditor (#3929)
+- [`c6e57258e108`](https://github.com/ansible/ansible-ui/commit/c6e57258e108c5dcaef1d4efef8d9e837df25680) 2026-12-01 test(e2e): restore overview hosts Ready/Failed redirect coverage (#3926)
+- [`0be952f9d116`](https://github.com/ansible/ansible-ui/commit/0be952f9d11684f3cdb3273ad410fdbe5a316d0f) 2026-12-01 AAP-94326 XLAB Use the local date as the default custom end date (#3972)
+- [`aefc61cadb48`](https://github.com/ansible/ansible-ui/commit/aefc61cadb480ac8bb27ffb05d0cd7dcc91f65dc) 2026-12-01 fix(platform): remove correct org on edit user save (AAP-89675) (#3912)
+- [`7bc3665345d3`](https://github.com/ansible/ansible-ui/commit/7bc3665345d3ac0cba0bcfb9d1113347c8c0a6e8) 2026-12-01 ci: migrate PR automation off pull_request_target (#3934)
 
 ## Public image digests
 
@@ -61,8 +53,8 @@ Resolved from the development tag. Stable version tags are ignored.
 
 | Component | Previous | Proposed | Note |
 |-----------|----------|----------|------|
-| `awx` | `ghcr.io/ansible/awx:devel@sha256:2f81c5e63dd291e92166ce831efc0ead567dd042313343dac70e646abe47dbc6` | `ghcr.io/ansible/awx:devel@sha256:9bea64ba30c65b574a0298b7fbc08d70b36ab341023a0b1615ebd4f7d0f0fd81` | development tag; stable versions are not used |
-| `jewel` | `ghcr.io/ansible/jewel:latest@sha256:e4edb0dd45e1131515691be2db694cdf91c470cde48d0c3ca2b5d496da13b0d2` | `ghcr.io/ansible/jewel:latest@sha256:add2bddb44e2f84d456304a29af4fe0c405676b977ce271040f89895f4f9643d` | development tag; stable versions are not used |
+| `awx` | `ghcr.io/ansible/awx:devel@sha256:9bea64ba30c65b574a0298b7fbc08d70b36ab341023a0b1615ebd4f7d0f0fd81` | `ghcr.io/ansible/awx:devel@sha256:16400094a8ae2f3293959df876cf3034d969bef0bfd18e4d30b9678f36eb5ea6` | development tag; stable versions are not used |
+| `jewel` | `ghcr.io/ansible/jewel:latest@sha256:add2bddb44e2f84d456304a29af4fe0c405676b977ce271040f89895f4f9643d` | `ghcr.io/ansible/jewel:latest@sha256:add2bddb44e2f84d456304a29af4fe0c405676b977ce271040f89895f4f9643d` | (unchanged) |
 
 ## Image tracks to consider
 
@@ -74,8 +66,8 @@ Another cut the same day uses `YYYY.MM.DD-N`, and N starts at 1.
 
 | Track | Suggested tag | Why |
 |-------|---------------|-----|
-| `platform-ui` | `platform-ui-v2026.11.30` | upstream moved: `ansible-ui` |
-| `jewel-with-ui` | `jewel-with-ui-v2026.11.30` | upstream moved: `jewel` |
+| `platform-ui` | `platform-ui-v2026.12.01` | upstream moved: `ansible-ui` |
+| `jewel-with-ui` | keep `2026.11.30` | no trigger pin changed |
 | `awx` | — | upstream moved, but `components.awx.build` is false — record the digest, do not cut an awx image |
 
 ## Agent next step
@@ -86,7 +78,7 @@ Another cut the same day uses `YYYY.MM.DD-N`, and N starts at 1.
    stable version tag.
 3. Set `published.<component>.version` to the UTC calver only for tracks
    whose triggers moved. The first cut that day is `YYYY.MM.DD`. A later
-   cut the same day is `2026.11.30-1`, `2026.11.30-2`, and so on.
+   cut the same day is `2026.12.01-1`, `2026.12.01-2`, and so on.
 4. Render that component's notes (they include this commit list) and add a
    short narrative at the bottom:
 
@@ -95,8 +87,8 @@ python release/render-notes.py \
   --prev pins.prev.yaml \
   --curr pins.yaml \
   --component platform-ui \
-  --version 2026.11.30 \
-  --out release/notes/platform-ui-v2026.11.30.md
+  --version 2026.12.01 \
+  --out release/notes/platform-ui-v2026.12.01.md
 ```
 
 5. Ask before tagging (`platform-ui-v*`, `jewel-with-ui-v*`) or publishing.
