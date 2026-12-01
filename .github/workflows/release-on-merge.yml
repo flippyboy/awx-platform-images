@@ -1,0 +1,75 @@
+name: release-on-merge
+
+# A person merged a pull request that sets published.<component>.version in
+# pins.yaml (for example a Dockerfile fix that recuts jewel-with-ui). Release
+# every published version that has no git tag yet. Nobody pushes tags by hand.
+#
+# weekly-release merges with GITHUB_TOKEN, which does not start this workflow;
+# it calls release-components itself.
+
+on:
+  push:
+    branches: [main]
+    paths: [pins.yaml]
+
+concurrency:
+  group: release-on-merge
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      components: ${{ steps.untagged.outputs.components }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r release/requirements.txt
+      - name: Find published versions without a tag
+        id: untagged
+        run: |
+          set -euo pipefail
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import subprocess, sys, yaml
+          sys.path.insert(0, "release")
+          import calver
+
+          pins = yaml.safe_load(open("pins.yaml", encoding="utf-8"))
+          published = pins.get("published") or {}
+          build_awx = bool(((pins.get("components") or {}).get("awx") or {}).get("build"))
+          todo = []
+          for name in ("platform-ui", "jewel-with-ui", "awx"):
+              version = str((published.get(name) or {}).get("version") or "")
+              if not calver.is_calver(version):
+                  continue  # unset, or a legacy 0.1.x value
+              if name == "awx" and not build_awx:
+                  continue
+              tag = f"{name}-v{version}"
+              exists = subprocess.run(
+                  ["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"],
+                  capture_output=True,
+              ).returncode == 0
+              print(f"{tag}: {'tagged' if exists else 'to release'}", file=sys.stderr)
+              if not exists:
+                  todo.append(name)
+          print(f"components={' '.join(todo)}")
+          PY
+
+  release:
+    needs: detect
+    if: needs.detect.outputs.components != ''
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/release-components.yml
+    with:
+      ref: ${{ github.sha }}
+      components: ${{ needs.detect.outputs.components }}
+    secrets: inherit

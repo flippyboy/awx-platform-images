@@ -16,9 +16,52 @@ with zero-padded month and day (`2026.10.21`). A later cut the same day appends
 `-N`, and N starts at 1 (`2026.10.21-1`). The published `0.1.x` tags are the last
 semver cuts. Do not bump those numbers.
 
-`jewel-with-ui` **bakes** a already-published `platform-ui` tag (see
-`published.jewel-with-ui.platform_ui_version`). Releasing UI does not automatically
-rebake jewel; release jewel separately when you want the new UI inside it.
+`jewel-with-ui` **bakes** an already-published `platform-ui` tag (see
+`published.jewel-with-ui.platform_ui_version`). The weekly automation always
+rebakes `jewel-with-ui` after a `platform-ui` cut, so the gateway ships the new UI.
+
+## Automated mode (weekly-release)
+
+Releases are fully automated by `.github/workflows/weekly-release.yml` (Mondays
+09:00 UTC, or **Actions → weekly-release → Run workflow**, with `dry_run` to only
+plan). Scripts make every mechanical decision:
+
+| Step | Who |
+|------|-----|
+| Propose pins (`propose-pins.py`) | script |
+| Pick components and calver, edit `published.*` (`plan-release.py`) | script |
+| Render notes with the upstream commit list (`render-notes.py`) | script |
+| Review the candidate, write `## Notes`, release or hold | **Claude** |
+| CI on the candidate, squash-merge, publish in order | workflow |
+| Pin the image and cut the operator release | operator `consume-image-release` |
+
+When you are the Claude reviewer in that workflow:
+
+- Edit only the text under `## Notes` in the planned notes files. Everything
+  above it is generated. `release/notes-guard.py` throws away any other edit,
+  and then the release ships with notes built from the plan.
+- Do not run builds, push, tag, comment, or edit `pins.yaml`. The workflow does all of that.
+- Write 2-6 sentences per component: why this cut (from the plan's reasons),
+  the notable upstream changes grouped as features, fixes and security, and
+  anything risky. Name commits by subject. Do not invent changes that are not
+  in the commit list.
+- Decide **release** by default. Decide **hold** only for one of these:
+  - a pin moved onto a stable/semver tag or a non-development ref (hard rule 3);
+  - a pin points at a repository outside `ansible/*`;
+  - the commit list shows a change that will break this image or the
+    operator without a matching change here (a removed or renamed setting, a
+    database migration that needs a manual step, a dropped API the gateway
+    uses, a Python or Node major bump the Dockerfiles do not handle);
+  - the commit list is a revert storm or obviously broken (for example "WIP",
+    or a revert of most of the range).
+  Large churn alone is not a reason to hold. Call it out in the notes instead.
+- A hold opens the pull request with the `release:hold` label and your reason.
+  A person merges it (then `release-on-merge` publishes) or closes it.
+
+`release-on-merge.yml` publishes every `published.*` calver in `pins.yaml`
+that has no git tag yet, whenever a person merges a change to `pins.yaml`. To
+recut by hand (a Dockerfile fix, for example), bump that component's
+`published.<component>.version`, add its notes, and merge. Do not push tags.
 
 ## Hard rules
 
@@ -26,12 +69,14 @@ rebake jewel; release jewel separately when you want the new UI inside it.
 2. Only change **`pins.yaml`** (and generated notes). Dockerfiles may gain patches, not full app trees.
 3. Pin the **development-branch tip** (`devel`, or `main` when that is the default) as a commit SHA. For public images, also pin `public_image_digest` from the floating development tag (`ghcr.io/ansible/awx:devel`, `ghcr.io/ansible/jewel:latest`). Stable semver tags and stable image versions lag that line by years and must not be used.
 4. Record **why** a pin moved (security, bugfix, feature) in release notes. The changelog is the upstream commits on the development branch since the previous pin.
-5. Do not push tags or publish packages unless the user explicitly asks.
+5. Do not push tags or publish packages yourself. The workflows publish what merges into `pins.yaml` (see Automated mode).
 6. **Release only components whose inputs changed** (or that the user asked for).
 7. **New image tags are calver** `YYYY.MM.DD`, or `YYYY.MM.DD-N` for another cut that
    UTC day. Do not mint `0.x.y` image tags.
 
 ## Workflow
+
+The steps below are what the automation runs, for working by hand.
 
 ### A. Propose pins (weekly / on demand)
 
@@ -105,20 +150,13 @@ python release/render-notes.py \
 
 ### D. Build & release (CI)
 
-After pins + notes merge to `main`:
+Merging pins + notes to `main` publishes them: `release-on-merge` (or
+`weekly-release`) calls `release-components`, which runs `release-images` for
+each untagged `published.*` version, `platform-ui` before `jewel-with-ui`.
+`release-images` creates the git tag with the GitHub Release. Do not push tags.
 
-```bash
-# UI only
-git tag platform-ui-v2026.10.21 && git push origin platform-ui-v2026.10.21
-
-# Jewel only (pulls published platform-ui from GHCR)
-git tag jewel-with-ui-v2026.10.21 && git push origin jewel-with-ui-v2026.10.21
-
-# Later the same day
-git tag platform-ui-v2026.10.21-1 && git push origin platform-ui-v2026.10.21-1
-```
-
-Or use **Actions → release-images → Run workflow** with component + version.
+To rebuild one image by hand, use **Actions → release-images → Run workflow**
+with component + version. A pushed `<component>-v*` tag still works too.
 
 CI pushes only that image and opens a GitHub Release named e.g. `platform-ui 2026.10.21`.
 With `components.jewel.build: true` the `jewel-with-ui` build first builds Jewel from `components.jewel.commit` (`scripts/prepare-jewel-context.sh`). Otherwise it pulls `components.jewel.public_image` at `public_image_digest`. `docker/jewel/requirements-security.txt` is applied on top either way. Drop a line there once upstream's pin reaches that version.
@@ -156,4 +194,4 @@ When reporting to the user:
 2. **Which image track(s)** to release (not a single umbrella version)
 3. Recommended tags (`platform-ui-v…`, `jewel-with-ui-v…`)
 4. Draft release notes path(s)
-5. Explicit ask before tagging or publishing
+5. In automated mode, the structured decision (release or hold) and its reason

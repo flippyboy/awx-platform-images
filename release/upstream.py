@@ -571,3 +571,74 @@ def apply_pin_updates(
     if changed and updated:
         new = _replace_updated(new, updated)
     return new, changed
+
+
+PUBLISHED_FIELDS = ("version", "platform_ui_version")
+
+
+def _find_section_entry(lines: list[str], section: str, name: str) -> tuple[int, int] | None:
+    """Return the line span of ``<section>.<name>`` (two-space child key)."""
+    sec_idx = None
+    for i, line in enumerate(lines):
+        if re.match(rf"^{re.escape(section)}:\s*(?:#.*)?$", line.rstrip("\n")):
+            sec_idx = i
+            break
+    if sec_idx is None:
+        return None
+    key_re = re.compile(rf"^  {re.escape(name)}:\s*(?:#.*)?$")
+    start = None
+    for i in range(sec_idx + 1, len(lines)):
+        raw = lines[i].rstrip("\n")
+        top_level = raw.strip() and not lines[i].startswith((" ", "#"))
+        if start is None:
+            if key_re.match(raw):
+                start = i + 1
+            elif top_level:
+                return None
+            continue
+        if _COMPONENT_KEY.match(raw) or top_level:
+            return start, i
+    if start is None:
+        return None
+    return start, len(lines)
+
+
+def apply_published_versions(
+    text: str, updates: dict[str, dict[str, str]]
+) -> tuple[str, bool]:
+    """Set ``published.<component>.<field>`` scalars in ``text`` in place.
+
+    Keeps comments, key order and quoting. Versions are always written
+    double-quoted, as ``pins.yaml`` does. Never round-trip ``pins.yaml``
+    through a YAML dumper instead: CI rejects the lost comments.
+    """
+    lines = text.splitlines(keepends=True)
+    changed = False
+    for name, fields in updates.items():
+        span = _find_section_entry(lines, "published", name)
+        if span is None:
+            raise ValueError(f"published.{name} not found in pins.yaml")
+        start, end = span
+        indent = "    "
+        for key, value in fields.items():
+            if key not in PUBLISHED_FIELDS:
+                raise ValueError(f"refusing to edit published field {key}")
+            prefix = f"{indent}{key}:"
+            found = next(
+                (i for i in range(start, end) if lines[i].rstrip("\n").startswith(prefix)),
+                None,
+            )
+            quoted = '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+            if found is None:
+                lines.insert(end, f"{indent}{key}: {quoted}\n")
+                end += 1
+                changed = True
+                continue
+            current, comment = _parse_scalar_rest(lines[found].rstrip("\n")[len(prefix):])
+            if current == value:
+                continue
+            newline = "\n" if lines[found].endswith("\n") else ""
+            suffix = comment if not comment or comment.startswith(" ") else " " + comment
+            lines[found] = f"{indent}{key}: {quoted}{suffix}{newline}"
+            changed = True
+    return "".join(lines), changed

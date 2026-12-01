@@ -1,11 +1,12 @@
 # Steady-cadence policy for agent-assisted pin bumps and *per-component* releases.
 schema_version: 1
 
-# How often to open "propose pins" PRs (human or agent merges)
+# .github/workflows/weekly-release.yml: propose, plan, Claude review, CI,
+# merge, publish. No human step unless Claude holds or CI fails.
 propose_schedule:
   # GitHub Actions cron (UTC)
   cron: "0 9 * * 1"   # Mondays 09:00 UTC
-  description: "Weekly pin proposal against ansible/* development branches (devel or main) and floating image digests"
+  description: "Weekly automated release from ansible/* development branches (devel or main) and floating image digests"
 
 # Each publishable image has its own version track and git tag prefix.
 # Image versions are calver, not semver.
@@ -31,6 +32,7 @@ release_tracks:
       - "published platform-ui version intentionally bumped for rebake"
       - "manual workflow_dispatch"
     depends_on_upstream: [jewel]
+    # Automation always rebakes after a platform-ui cut (release/plan-release.py).
     # Does not rebuild platform-ui; pulls published.platform-ui (or override)
     bakes: platform-ui
 

@@ -21,9 +21,8 @@ help:
 	@echo "Release / pins (per-component tags: platform-ui-v*, jewel-with-ui-v*)"
 	@echo "  make pins-propose   propose devel/main pins + release-note changelog"
 	@echo "  make fetch-upstream clone ansible/* at pins into .upstream/"
-	@echo "  git tag platform-ui-vYYYY.MM.DD && git push origin platform-ui-vYYYY.MM.DD"
-	@echo "  git tag jewel-with-ui-vYYYY.MM.DD && git push origin jewel-with-ui-vYYYY.MM.DD"
-	@echo "  same-day recut: platform-ui-vYYYY.MM.DD-1"
+	@echo "  Releases are automated: Actions -> weekly-release (see release/AGENTS.md)"
+	@echo "  Recut by hand: bump published.<component>.version in pins.yaml and merge"
 
 build-ui:
 	./scripts/prepare-ui-context.sh
