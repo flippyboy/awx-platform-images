@@ -28,6 +28,19 @@ def _load_render_notes():
 render_notes = _load_render_notes()
 
 
+def _load_plan_release():
+    path = Path(__file__).resolve().parent / "plan-release.py"
+    spec = importlib.util.spec_from_file_location("plan_release", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+plan_release = _load_plan_release()
+
+
 class TrackingRefTest(unittest.TestCase):
     def test_release_tags(self):
         for ref in ("24.6.1", "v2.4.313", "v2.4.313-rc.1", "1.2"):
@@ -453,6 +466,110 @@ class CalverTest(unittest.TestCase):
         self.assertIn("feat: gateway username policy", jewel)
         self.assertIn(f"ghcr.io/ansible/jewel:latest@{digest}", jewel)
         self.assertIn("Stable upstream version tags are not used.", jewel)
+
+
+class PlanReleaseTest(unittest.TestCase):
+    DAY = date(2026, 12, 7)
+
+    def pins(self, ui="a", jewel="j", digest="d", ui_ver="2026.11.30", jewel_ver="2026.11.30"):
+        return {
+            "published": {
+                "platform-ui": {"version": ui_ver},
+                "jewel-with-ui": {"version": jewel_ver, "platform_ui_version": ui_ver},
+            },
+            "components": {
+                "awx": {"ref": "devel", "commit": "x" * 40, "build": False},
+                "jewel": {
+                    "ref": "devel",
+                    "commit": jewel * 40,
+                    "build": True,
+                    "public_image": "ghcr.io/ansible/jewel:latest",
+                    "public_image_digest": "sha256:" + digest * 64,
+                },
+                "ansible-ui": {"ref": "devel", "commit": ui * 40, "build": True},
+            },
+        }
+
+    def run_plan(self, prev, curr, tags=(), changed=None):
+        tags = set(tags) | {"platform-ui-v2026.11.30", "jewel-with-ui-v2026.11.30"}
+        changed = changed or {}
+        return plan_release.plan(
+            prev,
+            curr,
+            today=self.DAY,
+            tag_exists=lambda t: t in tags,
+            paths_changed=lambda tag, paths: changed.get(tag, []),
+        )
+
+    def test_nothing_moved_means_no_release(self):
+        result = self.run_plan(self.pins(), self.pins())
+        self.assertFalse(result["release"])
+        self.assertEqual(result["components"], [])
+
+    def test_ui_move_cuts_ui_then_rebakes_jewel(self):
+        result = self.run_plan(self.pins(), self.pins(ui="b"))
+        names = [e["component"] for e in result["components"]]
+        self.assertEqual(names, ["platform-ui", "jewel-with-ui"])
+        ui, jewel = result["components"]
+        self.assertEqual(ui["version"], "2026.12.07")
+        self.assertEqual(jewel["version"], "2026.12.07")
+        self.assertEqual(jewel["platform_ui_version"], "2026.12.07")
+        self.assertIn("rebake the new platform-ui", jewel["reasons"])
+
+    def test_jewel_only_keeps_baked_ui(self):
+        result = self.run_plan(self.pins(), self.pins(jewel="k"))
+        self.assertEqual([e["component"] for e in result["components"]], ["jewel-with-ui"])
+        self.assertEqual(result["components"][0]["platform_ui_version"], "2026.11.30")
+
+    def test_built_jewel_ignores_public_digest(self):
+        result = self.run_plan(self.pins(), self.pins(digest="e"))
+        self.assertFalse(result["release"])
+
+    def test_dockerfile_change_since_last_tag_cuts_jewel(self):
+        result = self.run_plan(
+            self.pins(),
+            self.pins(),
+            changed={"jewel-with-ui-v2026.11.30": ["docker/jewel/requirements-security.txt"]},
+        )
+        self.assertEqual([e["component"] for e in result["components"]], ["jewel-with-ui"])
+
+    def test_same_day_tag_gets_micro(self):
+        result = self.run_plan(
+            self.pins(), self.pins(ui="b"), tags={"platform-ui-v2026.12.07"}
+        )
+        self.assertEqual(result["components"][0]["version"], "2026.12.07-1")
+        self.assertEqual(result["components"][1]["version"], "2026.12.07")
+        self.assertEqual(result["components"][1]["platform_ui_version"], "2026.12.07-1")
+
+    def test_awx_needs_build(self):
+        prev, curr = self.pins(), self.pins()
+        curr["components"]["awx"]["commit"] = "y" * 40
+        result = self.run_plan(prev, curr)
+        self.assertFalse(result["release"])
+        self.assertIn("awx", result["skipped"])
+
+    def test_published_edit_keeps_comments(self):
+        # Runs against the real pins.yaml, so use a day it cannot already hold.
+        text = (ROOT / "pins.yaml").read_text(encoding="utf-8")
+        result = plan_release.plan(
+            self.pins(),
+            self.pins(ui="b"),
+            today=date(2099, 1, 1),
+            tag_exists=lambda t: False,
+            paths_changed=lambda tag, paths: [],
+        )
+        new, changed = upstream.apply_published_versions(
+            text, plan_release.published_updates(result)
+        )
+        self.assertTrue(changed)
+        self.assertIn("# platform-ui image version baked into the last jewel-with-ui release", new)
+        self.assertIn('    version: "2099.01.01"', new)
+        data = yaml.safe_load(new)
+        self.assertEqual(data["published"]["platform-ui"]["version"], "2099.01.01")
+        self.assertEqual(data["published"]["jewel-with-ui"]["version"], "2099.01.01")
+        self.assertEqual(data["published"]["jewel-with-ui"]["platform_ui_version"], "2099.01.01")
+        self.assertEqual(data["components"], yaml.safe_load(text)["components"])
+        self.assertEqual(len(new.splitlines()), len(text.splitlines()))
 
 
 if __name__ == "__main__":

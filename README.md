@@ -70,36 +70,24 @@ Upstream git checkouts for **source** builds (optional):
 ./scripts/fetch-upstream.sh   # clones ansible/* at pins into .upstream/
 ```
 
-## Agent-assisted / per-component releases
+## Per-component releases (automated)
 
-See [`release/AGENTS.md`](./release/AGENTS.md). Short version:
+`.github/workflows/weekly-release.yml` runs every Monday at 09:00 UTC:
 
-```bash
-# Propose development-branch pins and a changelog of upstream commits
-python release/propose-pins.py --pins pins.yaml --out pins.proposed.yaml
-python release/render-notes.py \
-  --prev pins.yaml --curr pins.proposed.yaml \
-  --proposal --out release/notes/PROPOSED.md
+1. propose development-branch pins (`release/propose-pins.py`);
+2. pick the images to cut and their calver, and set `published.*` (`release/plan-release.py`);
+3. render notes with the upstream commit list (`release/render-notes.py`);
+4. Claude reviews the candidate, writes the `## Notes` narrative, and may hold the release;
+5. CI runs on the release pull request, which is then squash-merged;
+6. `platform-ui`, then `jewel-with-ui`, are published, and each dispatches the operator release.
 
-# After merging pin changes that affect UI only:
-python release/render-notes.py \
-  --prev pins.prev.yaml --curr pins.yaml \
-  --component platform-ui --version 2026.10.21 \
-  --out release/notes/platform-ui-v2026.10.21.md
-git tag platform-ui-v2026.10.21 && git push origin platform-ui-v2026.10.21
+Run it on demand from **Actions → weekly-release** (`dry_run` plans without
+publishing). To recut an image by hand, bump its `published.<component>.version`
+in `pins.yaml`, add notes, and merge: `release-on-merge.yml` publishes every
+untagged version. Details and the reviewer rules: [`release/AGENTS.md`](./release/AGENTS.md).
 
-# Later, rebake jewel with that UI (or after jewel pin moves):
-python release/render-notes.py \
-  --prev pins.prev.yaml --curr pins.yaml \
-  --component jewel-with-ui --version 2026.10.21 \
-  --platform-ui-version 2026.10.21 \
-  --out release/notes/jewel-with-ui-v2026.10.21.md
-git tag jewel-with-ui-v2026.10.21 && git push origin jewel-with-ui-v2026.10.21
-```
-
-Or use **Actions → release-images → Run workflow** (component + version).
-
-Steady cadence is defined in `release/cadence.yaml` (e.g. weekly pin bump PR).
+Repository secrets: `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`) for the
+review, `OPERATOR_RELEASE_TOKEN` for the operator handoff.
 
 ## Relationship to operator repo
 

@@ -1,0 +1,56 @@
+name: release-components
+
+# Publish the given components from one commit, in dependency order:
+# platform-ui first, then jewel-with-ui (it bakes that platform-ui image),
+# then awx. Versions come from published.* in pins.yaml at that commit.
+#
+# Called by weekly-release (after it merges the release pull request) and by
+# release-on-merge (after a person merges a pull request that bumps
+# published.*). Each component release dispatches images-released to
+# awx-platform-operator, which pins it and cuts the operator release.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit whose pins.yaml to release
+        required: true
+        type: string
+      components:
+        description: Space-separated subset of "platform-ui jewel-with-ui awx"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  platform-ui:
+    if: contains(format(' {0} ', inputs.components), ' platform-ui ')
+    uses: ./.github/workflows/release-images.yml
+    with:
+      component: platform-ui
+      ref: ${{ inputs.ref }}
+    secrets: inherit
+
+  jewel-with-ui:
+    needs: platform-ui
+    # Run after platform-ui succeeds, or when platform-ui was not part of this release.
+    if: >-
+      !cancelled() &&
+      contains(format(' {0} ', inputs.components), ' jewel-with-ui ') &&
+      (needs.platform-ui.result == 'success' || needs.platform-ui.result == 'skipped')
+    uses: ./.github/workflows/release-images.yml
+    with:
+      component: jewel-with-ui
+      ref: ${{ inputs.ref }}
+    secrets: inherit
+
+  awx:
+    if: contains(format(' {0} ', inputs.components), ' awx ')
+    uses: ./.github/workflows/release-images.yml
+    with:
+      component: awx
+      ref: ${{ inputs.ref }}
+    secrets: inherit

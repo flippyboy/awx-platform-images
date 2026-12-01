@@ -1,0 +1,355 @@
+name: weekly-release
+
+# Fully automated component release, every Monday.
+#
+#   prepare   propose development-branch pins, decide which images to cut
+#             (release/plan-release.py), set their calver in pins.yaml, render
+#             release notes, then let Claude review the change and write the
+#             narrative under "## Notes". Claude can hold the release.
+#   ci        run ci.yml on the release pull request (a pull request opened
+#             with GITHUB_TOKEN does not start workflows on its own)
+#   merge     squash-merge the release pull request
+#   release   release-components.yml: platform-ui, then jewel-with-ui. Each
+#             publish hands off to awx-platform-operator (images-released).
+#
+# Claude only writes notes and a release/hold decision. Everything else is
+# deterministic, and release/notes-guard.py discards any Claude edit outside
+# the "## Notes" sections. If the Claude step fails, the release goes ahead
+# with notes built from the plan.
+#
+# Secrets: ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN (one of them), and
+# OPERATOR_RELEASE_TOKEN for the operator handoff.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"   # Mondays 09:00 UTC, after the operator's propose-awx-pin (08:00)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Plan and review only. No pull request, no merge, no release.
+        type: boolean
+        default: false
+
+concurrency:
+  group: weekly-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      components: ${{ steps.plan.outputs.components }}
+      decision: ${{ steps.decide.outputs.decision }}
+      pr: ${{ steps.pr.outputs.number }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # tags: calver micro and build-input diffs
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r release/requirements.txt
+
+      - name: Propose pins
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp pins.yaml pins.prev.yaml
+          python release/propose-pins.py --pins pins.yaml --out pins.proposed.yaml
+          python release/render-notes.py \
+            --prev pins.prev.yaml --curr pins.proposed.yaml --proposal \
+            --github-token "$GITHUB_TOKEN" \
+            --out release/notes/PROPOSED.md
+          cp pins.proposed.yaml pins.yaml
+
+      - name: Plan the release
+        id: plan
+        run: |
+          set -euo pipefail
+          python release/plan-release.py \
+            --prev pins.prev.yaml --pins pins.yaml \
+            --json "$RUNNER_TEMP/plan.json" \
+            --github-output "$GITHUB_OUTPUT"
+          {
+            echo "plan_json<<PLAN_EOF"
+            cat "$RUNNER_TEMP/plan.json"
+            echo "PLAN_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Nothing to release
+        if: steps.plan.outputs.release != 'true'
+        run: |
+          {
+            echo "### No release this week"
+            echo "No pin or build input moved for any component."
+            echo '```json'; cat "$RUNNER_TEMP/plan.json"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Render release notes
+        if: steps.plan.outputs.release == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/plan.json" <<'PY'
+          import json, os, subprocess, sys
+          plan = json.load(open(sys.argv[1]))
+          for e in plan["components"]:
+              cmd = [
+                  "python", "release/render-notes.py",
+                  "--prev", "pins.prev.yaml", "--curr", "pins.yaml",
+                  "--component", e["component"], "--version", e["version"],
+                  "--github-token", os.environ["GITHUB_TOKEN"],
+                  "--out", e["notes"],
+              ]
+              if e.get("platform_ui_version"):
+                  cmd += ["--platform-ui-version", e["platform_ui_version"]]
+              print("+", " ".join(c for c in cmd if c != os.environ["GITHUB_TOKEN"]))
+              subprocess.run(cmd, check=True)
+          PY
+
+      - name: Policy tests on the candidate
+        if: steps.plan.outputs.release == 'true'
+        run: python release/test_upstream.py
+
+      - name: Commit the release candidate
+        if: steps.plan.outputs.release == 'true'
+        id: commit
+        env:
+          COMPONENTS: ${{ steps.plan.outputs.components }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          title="$(python3 - "$RUNNER_TEMP/plan.json" <<'PY'
+          import json, sys
+          plan = json.load(open(sys.argv[1]))
+          print("release: " + ", ".join(f"{e['component']} {e['version']}" for e in plan["components"]))
+          PY
+          )"
+          branch="release/weekly-$(date -u +%Y.%m.%d)-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git add pins.yaml release/notes/
+          git commit -q -m "$title" -m "Automated by weekly-release (run ${GITHUB_RUN_ID})."
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Claude reviews the committed candidate. It may only edit the
+      # "## Notes" sections of the planned notes files, and answers with a
+      # structured release/hold decision.
+      - name: Claude review
+        id: claude
+        if: steps.plan.outputs.release == 'true'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            You are the release reviewer for awx-platform-images, running unattended
+            in GitHub Actions. Follow the "Automated mode" section of release/AGENTS.md.
+
+            The release candidate is the last commit (`git show --stat HEAD`,
+            `git diff HEAD~1 -- pins.yaml`). The deterministic plan is:
+
+            ```json
+            ${{ steps.plan.outputs.plan_json }}
+            ```
+
+            Do this:
+            1. Review the pins.yaml change against the hard rules in release/AGENTS.md.
+            2. Read each planned notes file and its upstream commit list.
+            3. In each planned notes file, replace the placeholder under `## Notes`
+               with 2-6 sentences: why this cut, notable upstream changes (features,
+               fixes, security), and anything risky (migrations, breaking changes,
+               large churn). Edit nothing above `## Notes` and no other file.
+            4. Answer with decision "release", or "hold" only for a concrete reason
+               listed in release/AGENTS.md. Put a one-paragraph summary for the
+               pull request in "summary".
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --allowedTools "Read,Edit,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["release","hold"]},"reason":{"type":"string"},"summary":{"type":"string"}},"required":["decision","reason","summary"]}'
+
+      - name: Guard notes and decide
+        if: steps.plan.outputs.release == 'true'
+        id: decide
+        env:
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          CLAUDE_OUTPUT: ${{ steps.claude.outputs.structured_output }}
+          BRANCH: ${{ steps.commit.outputs.branch }}
+          CANDIDATE: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse HEAD)" != "$CANDIDATE" ]]; then
+            echo "::warning::HEAD moved during the Claude step; discarding its edits."
+            git checkout -q -f -B "$BRANCH" "$CANDIDATE"
+          fi
+          if ! python release/notes-guard.py check --plan "$RUNNER_TEMP/plan.json"; then
+            echo "::warning::Discarding Claude's edits: they went outside the ## Notes sections."
+            git checkout -q -- .
+          fi
+          python release/notes-guard.py fallback --plan "$RUNNER_TEMP/plan.json"
+          # Stage only the planned notes files. Nothing else Claude or the
+          # action may have written in the workspace gets committed.
+          python3 -c 'import json,sys; [print(e["notes"]) for e in json.load(open(sys.argv[1]))["components"]]' \
+            "$RUNNER_TEMP/plan.json" | xargs git add --
+          git diff --cached --quiet || git commit -q -m "docs(release): notes for this cut"
+
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, sys
+          outcome = os.environ.get("CLAUDE_OUTCOME", "")
+          try:
+              out = json.loads(os.environ.get("CLAUDE_OUTPUT") or "{}")
+          except json.JSONDecodeError:
+              out = {}
+          decision = out.get("decision")
+          if outcome != "success" or decision not in ("release", "hold"):
+              print("::warning::Claude review unavailable; releasing on the deterministic plan.", file=sys.stderr)
+              decision = "release"
+              out = {"reason": "Claude review unavailable", "summary": ""}
+          summary = (out.get("summary") or "").strip()
+          reason = (out.get("reason") or "").strip()
+          print(f"decision={decision}")
+          for key, value in (("summary", summary), ("reason", reason)):
+              print(f"{key}<<CLAUDE_EOF\n{value}\nCLAUDE_EOF")
+          PY
+
+      - name: Open the release pull request
+        if: steps.plan.outputs.release == 'true' && !inputs.dry_run
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.commit.outputs.branch }}
+          TITLE: ${{ steps.commit.outputs.title }}
+          DECISION: ${{ steps.decide.outputs.decision }}
+          SUMMARY: ${{ steps.decide.outputs.summary }}
+          REASON: ${{ steps.decide.outputs.reason }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          git push -q origin "HEAD:refs/heads/${BRANCH}"
+          python3 - "$RUNNER_TEMP/plan.json" > "$RUNNER_TEMP/body.md" <<'PY'
+          import json, os, sys
+          plan = json.load(open(sys.argv[1]))
+          print("Automated weekly release. See `release/AGENTS.md` (Automated mode).\n")
+          print("| Component | Previous | New | Why |")
+          print("|-----------|----------|-----|-----|")
+          for e in plan["components"]:
+              why = "; ".join(e["reasons"])
+              print(f"| `{e['component']}` | `{e['previous']}` | `{e['version']}` | {why} |")
+          print()
+          print("Notes: " + ", ".join(f"`{e['notes']}`" for e in plan["components"]))
+          print()
+          if os.environ["DECISION"] == "hold":
+              print(f"> [!WARNING]\n> **Held by Claude:** {os.environ['REASON']}\n>")
+              print("> Merge this pull request to release anyway (release-on-merge publishes")
+              print("> every untagged `published.*` version), or close it to skip this week.\n")
+          else:
+              print("CI runs in the workflow run below. On success this pull request is")
+              print("squash-merged and the images are published in order.\n")
+          if os.environ.get("SUMMARY"):
+              print("### Claude review\n")
+              print(os.environ["SUMMARY"] + "\n")
+          print(f"Workflow run: {os.environ['RUN_URL']}")
+          PY
+          url="$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md")"
+          number="${url##*/}"
+          if [[ "$DECISION" == "hold" ]]; then
+            gh label create release:hold --color B60205 --description "Automated release held for a human" --force >/dev/null
+            gh pr edit "$number" --add-label release:hold
+          fi
+          # An older held or blocked weekly release is superseded by this one.
+          gh pr list --state open --json number,headRefName \
+            --jq ".[] | select(.headRefName | startswith(\"release/weekly-\")) | select(.number != ${number}) | .number" |
+          while read -r old; do
+            gh pr close "$old" --delete-branch --comment "Superseded by #${number}."
+          done
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Opened $url ($DECISION)"
+
+      - name: Summary
+        if: steps.plan.outputs.release == 'true'
+        env:
+          DECISION: ${{ steps.decide.outputs.decision }}
+          SUMMARY: ${{ steps.decide.outputs.summary }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          {
+            echo "### Release plan (${DECISION})"
+            [[ -n "${PR}" ]] && echo "Pull request: #${PR}"
+            echo '```json'; cat "$RUNNER_TEMP/plan.json"; echo '```'
+            [[ -n "${SUMMARY}" ]] && { echo "### Claude review"; echo "${SUMMARY}"; }
+            echo "### Candidate diff"
+            echo '```diff'; git diff origin/main -- pins.yaml; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ci:
+    needs: prepare
+    if: needs.prepare.outputs.pr != '' && needs.prepare.outputs.decision == 'release'
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.prepare.outputs.head_sha }}
+
+  merge:
+    needs: [prepare, ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
+    steps:
+      - name: Squash-merge the release pull request
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ needs.prepare.outputs.pr }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR" -R "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+          sha="$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json mergeCommit --jq .mergeCommit.oid)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Merged #$PR as $sha"
+
+  ci-failed:
+    needs: [prepare, ci]
+    if: failure() && needs.prepare.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ needs.prepare.outputs.pr }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create release:blocked -R "$GITHUB_REPOSITORY" --color D93F0B --description "Automated release failed CI" --force >/dev/null
+          gh pr edit "$PR" -R "$GITHUB_REPOSITORY" --add-label release:blocked
+          gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "CI failed on this release candidate, so it was not merged: ${RUN_URL}. Fix and merge it by hand (release-on-merge then publishes it), or close it."
+
+  release:
+    needs: [prepare, merge]
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/release-components.yml
+    with:
+      ref: ${{ needs.merge.outputs.sha }}
+      components: ${{ needs.prepare.outputs.components }}
+    secrets: inherit
