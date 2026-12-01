@@ -44,5 +44,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut rebakes the gateway so it ships the new `platform-ui` 2026.12.01 image, as the weekly automation does after every `platform-ui` cut. The jewel pin is unchanged at `eec6b8a9e89c`, so there are no upstream gateway changes. The only difference from 2026.11.30 is the baked UI, which brings the DataEditor `minHeight` prop, the local-date default for custom end dates, and the edit-user organization fix. Nothing in this release is risky.
 

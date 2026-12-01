@@ -38,5 +38,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut ships because the ansible-ui pin moved from `66f240e63eaf` to `7bc3665345d3` on `devel` (5 commits). Features: "Add minHeight prop to DataEditor and PageFormDataEditor" (AAP-102995) and "Use the local date as the default custom end date" (AAP-94326). Fixes: "remove correct org on edit user save" (AAP-89675). The rest is test and CI housekeeping (restored overview hosts e2e coverage, migrating PR automation off `pull_request_target`). There are no security fixes, migrations or breaking changes in this range, and the churn is small.
 
