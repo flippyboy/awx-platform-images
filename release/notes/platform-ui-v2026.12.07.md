@@ -57,5 +57,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut follows the `ansible-ui` pin moving 24 commits along `devel`. Security-related dependency updates include "fix(deps): override fast-uri to 3.1.4", "bump react-router and react-router-dom to 7.18.7" and "bump vite to 6.4.6". Fixes include "create workflow visualization after commit", "harden template notification tab access", "harden credential input source handling", "guard optional resource URLs and IDs", "clear job template cache after save" and "keep Automation Dashboard Export mounted on refresh". Features are small: bulk selection in async filter selects and clearer admin-only cost settings messaging for non-admins. The rest is CI, lint and test churn. Nothing in the list suggests a breaking change. The router and vite bumps are the likeliest source of UI regressions, so check navigation and the build after this ships.
 

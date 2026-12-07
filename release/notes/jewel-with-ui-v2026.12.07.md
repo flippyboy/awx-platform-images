@@ -49,5 +49,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut has three triggers: the `jewel` pin moved 4 commits, `docker/jewel/requirements-security.txt` changed (the security group bump, which includes Django 5.2.19 and certifi 2026.11.20), and the gateway rebakes the new `platform-ui` 2026.12.07. The notable upstream change is "AAP-98732: provision dispatcherd Service Broker objects during migrations". It runs as part of the normal migrations, and the commit list shows no manual step. Other commits are "Fix autoreload on shared development filesystems", a CI-only change ("Run ATF only for runtime path changes") and a flaky migration test fix. The baked UI brings the `platform-ui` changes listed in its own notes, including the react-router and vite bumps. The main thing to watch is the new migration on first start.
 
