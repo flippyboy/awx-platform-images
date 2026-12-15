@@ -49,5 +49,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut ships because the ansible-ui pin moved 16 commits along `devel`. Features include a UI for the `galaxy_update_on_launch` project setting, custom logo file upload on the platform page, a warning before deleting job templates that workflows use, and a larger Variables editor on the Prompt on Launch step. Fixes cover persisting cleared workflow node job/skip tags, an error toast when duplicating a template fails, the "Create objects" help text on the authenticator form, and the image tag in the EE Images podman pull copy. The one change to watch is "chore(deps): bump PatternFly to 6.7", a dependency bump that could cause small visual differences. The rest is test and CI churn. No security fixes, migrations or breaking changes are listed.
 

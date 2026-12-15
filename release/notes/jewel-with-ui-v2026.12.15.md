@@ -52,5 +52,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut ships because the jewel pin moved 7 commits along `devel`, and it rebakes the newly published platform-ui 2026.12.15 so the gateway carries the new UI. The notable feature is "AAP-84488 Add configurable CORS policy to gateway API". It is configurable, so check the defaults before relying on it. Other changes are the rename of `changelogs/` to `api_changelog/`, a new changelog fragment for deprecation headers, and CI and test maintenance (tekton digest bumps, flaky test stabilization, and a revert of the ATF runtime-path change). No security fixes, migrations or breaking API changes are listed.
 
