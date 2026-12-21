@@ -50,5 +50,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut follows the jewel pin moving 5 commits along `devel`, and rebakes the new platform-ui 2026.12.21 so the gateway ships the updated UI. The one functional upstream change is "AAP-55604 Explicitly configure downstream TLS versions", a security-relevant hardening that could affect connections to downstream services that only support older TLS versions. The other commits are CI changes (consuming ansible/actions workflows via the `api-contract-stable` tag) and Tekton test image digest bumps. No migrations or removed settings appear in the commit list. Check gateway-to-service connectivity after rollout because of the TLS change.
 

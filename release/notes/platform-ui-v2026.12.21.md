@@ -55,5 +55,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut follows the ansible-ui pin moving 22 commits along `devel`. Fixes include preserving numeric precision in workflow job template extra_vars (AAP-95292), allowing the schedule limit to be cleared, reordering rows with numeric keys, preserving read-only typeahead selections, handling activity and workflow path fallbacks, and clearing interaction timers on unmount. The rest is mostly refactoring (PatternFly loading tables, framework component and form control cleanup, React Hook Form computed watch values), plus CI, test and docs changes, and adopting the `@ansible/eslint-plugin` recommended config. There are no security changes, migrations or breaking changes in the commit list. The refactors touch shared framework components, so UI regressions are the main risk.
 
