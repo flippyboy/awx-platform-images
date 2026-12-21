@@ -8,7 +8,7 @@
 # schema_version: 1
 
 schema_version: 1
-updated: "2026-12-15T06:02:27Z"
+updated: "2026-12-21T18:34:35Z"
 notes: >-
   Independent per-component releases. Pin development-branch commit SHAs
   (devel, or main). Stable semver tags such as awx 24.6.x and ansible-ui
@@ -31,11 +31,11 @@ registry:
 # controller line is awx.version when set, otherwise that same version.
 published:
   platform-ui:
-    version: "2026.12.15"
+    version: "2026.12.21"
   jewel-with-ui:
-    version: "2026.12.15"
+    version: "2026.12.21"
     # platform-ui image version baked into the last jewel-with-ui release
-    platform_ui_version: "2026.12.15"
+    platform_ui_version: "2026.12.21"
   # awx:
   #   version: "2026.10.21"   # only when components.awx.build is true
 
@@ -45,28 +45,28 @@ components:
     repository: https://github.com/ansible/awx.git
     ref: devel
     # Prefer setting commit for reproducible releases:
-    commit: 789be8f122982ebfe127a665bfc144cddaba72a0
+    commit: 007e21f7c044206716b88dc561dda0871a604a71
     # Build policy: use public image instead of rebuilding
     build: false
     public_image: ghcr.io/ansible/awx:devel
-    public_image_digest: "sha256:9ddbb491b150e33dafcd3fcd1ba31e7753743c0f9c85e545758cf728c53fda1e"
+    public_image_digest: "sha256:b369509b4e3be4871b018b0e8dcf3c058d1d3f498739d005ee69cfff903fd0cb"
     # If build: true, use docker/awx or upstream Dockerfile
     image_name: awx
 
   jewel:
     repository: https://github.com/ansible/jewel.git
     ref: devel
-    commit: df339ca32a7d2e8c3ef8541c7552926243e2f8d6
+    commit: ea22cb3083a746e825847f3d668ed3cd4b4ace6d
     build: true
     # Base for jewel-with-ui when not building jewel from source
     public_image: ghcr.io/ansible/jewel:latest
-    public_image_digest: "sha256:f100a7d46815d10fd1676f06f12acd093de7a9cef6ba98d24a7796c6ca442e1a"
+    public_image_digest: "sha256:3d5e7e08c29fc05ef09fcd2d5c6e034184562291975f5cf1a88592bb346a2c6b"
     image_name: jewel
 
   ansible-ui:
     repository: https://github.com/ansible/ansible-ui.git
     ref: devel
-    commit: 0febc78e5feab23426d8a6e9048a1cea48121b3b
+    commit: 5867ac17c4b046bd36e0cb3553f70f3f4eaccbab
     build: true
     image_name: platform-ui
     # monorepo workspace for Platform UI
