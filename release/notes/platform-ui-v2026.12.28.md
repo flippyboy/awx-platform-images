@@ -36,5 +36,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut exists because the ansible-ui pin moved to a new devel tip (3 commits). Fixes: "fix(awx): preserve empty kind filter for standard inventories (AAP-101072)" and "AAP-102729 Fix authenticator type filter reported as type instead of type__in in query" both correct list-filter query handling. The remaining commit, "Add e2e coverage for OAuth application PKCE Required field", is test-only. There are no security items, migrations or breaking changes, and the churn is small.
 

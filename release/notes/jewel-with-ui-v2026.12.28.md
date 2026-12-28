@@ -47,5 +47,5 @@ next operator calendar release. Other component pins stay put.
 
 ## Notes
 
-_Agent/human: add a short narrative (why this cut, known issues). The commit list above is the upstream changelog._
+This cut follows the jewel pin moving to a new devel tip (2 commits) and rebakes the newly released platform-ui 2026.12.28 so the gateway ships the updated UI. The one functional upstream change is "[AAP-105609] Import role assignments through the DAB pipeline", a feature that changes how role assignments are imported and is worth watching in gateway behavior. The other commit only updates a Tekton test pipeline image digest and does not affect the image. The commit list shows no removed settings or manual migration steps, and the churn is small.
 
